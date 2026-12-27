@@ -117,9 +117,9 @@ The tests start their own servers and use a separate `mirro_test` database. They
 
 ## Deploy
 
-**Render:** push to GitHub, choose New > Blueprint, pick the repository. `render.yaml` creates the app and a database. Add `ANTHROPIC_API_KEY` when asked.
+**Render:** push to GitHub, choose New > Blueprint, pick the repository. `render.yaml` creates the app and a database on free plans. No API key is needed; to use Claude instead of the built-in rules, add `ANTHROPIC_API_KEY` under the service's Environment settings. A free app sleeps after 15 quiet minutes and takes about a minute to wake.
 
-**Anywhere with Docker:** build the `Dockerfile` and set `DATABASE_URL`, `JWT_SECRET`, `EVAL_MODE` and `ANTHROPIC_API_KEY`. The container runs the server and the worker. For more than one server, also set `REDIS_URL`.
+**Anywhere with Docker:** build the `Dockerfile` and set `DATABASE_URL`, `JWT_SECRET` and `EVAL_MODE` (`ANTHROPIC_API_KEY` is optional). The container runs the server and the worker. For more than one server, also set `REDIS_URL`.
 
 The host must support WebSockets and long-running processes, so serverless platforms do not work.
 
