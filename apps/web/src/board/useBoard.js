@@ -8,7 +8,7 @@ import * as decoding from 'lib0/decoding';
 import { WebsocketProvider } from 'y-websocket';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import { createObject, DEFAULTS, deleteObject, getObjects, getSharedEdits, readObject, updateObject } from '@mirro/shared';
-import { getToken } from '../api.js';
+import { getBoardState, getToken } from '../api.js';
 
 const EVENT_MESSAGE = 10; // same number as in apps/server/src/messages.js
 const COLORS = ['#4f46e5', '#0d9488', '#ea580c', '#db2777', '#16a34a', '#0891b2', '#9333ea', '#ca8a04', '#dc2626', '#2563eb'];
@@ -49,6 +49,15 @@ export function useBoard(boardId, role, user, onEvent) {
       publish(); // show the objects and "loaded" in the same moment
       setLoaded(true);
       onEventRef.current({ type: 'reconnected' });
+    });
+    // The WebSocket needs a few round trips to start. Meanwhile show the board
+    // from one normal request; the socket then only sends what changed since.
+    let closed = false;
+    getBoardState(boardId).then((state) => {
+      if (closed || !state) return;
+      Y.applyUpdate(doc, state, 'load');
+      publish();
+      setLoaded(true);
     });
     provider.on('connection-close', (e) => {
       if (e?.code === 4403 || e?.code === 4404) { // access removed / board deleted
@@ -141,6 +150,7 @@ export function useBoard(boardId, role, user, onEvent) {
     });
 
     return () => {
+      closed = true;
       cancelAnimationFrame(frame);
       undo.destroy();
       provider.destroy();

@@ -44,6 +44,7 @@ To run the full setup (two servers behind nginx, joined by Redis, and a separate
 | Board data model, shared by browser and server | `packages/shared/src/model.js` |
 | Open boards in memory, saving, syncing | `apps/server/src/live-boards.js` |
 | Storage: updates, snapshots, compaction | `apps/server/src/board-store.js` |
+| Fast first load: board data is requested while the app code downloads | `apps/web/index.html`, `getBoardState` in `apps/web/src/api.js` |
 | WebSocket and its permission check | `apps/server/src/socket.js` |
 | Permission rules | `apps/server/src/permissions.js` |
 | AI results, restore, undo for everyone | `apps/server/src/shared-edits.js`, `ai-jobs.js` |

@@ -13,7 +13,7 @@ const addSticky = async (s, text, x = 0) => (await s.editor('POST', `${s.path}/o
 const register = async (name) => {
   const email = `${name}-${Date.now()}@example.com`;
   const { data } = await client(BASE)('POST', '/auth/register', { name, email, password: 'secret1' });
-  return { ...data.user, call: client(BASE, data.token) };
+  return { ...data.user, token: data.token, call: client(BASE, data.token) };
 };
 
 test('objects: create, read, update, delete and validation', async () => {
@@ -57,6 +57,9 @@ test('roles are enforced on every kind of route', async () => {
   assert.equal((await client(BASE)('GET', `${s.path}/objects`)).status, 401);
   assert.equal((await client(BASE, 'fake.token.here')('GET', `${s.path}/objects`)).status, 401);
   const stranger = await register('stranger');
+  const stateStatus = async (token) => (await fetch(`${BASE}/api${s.path}/state`, { headers: { Authorization: `Bearer ${token}` } })).status;
+  assert.equal(await stateStatus(s.viewer_token), 200);
+  assert.equal(await stateStatus(stranger.token), 403);
   assert.equal((await stranger.call('GET', `${s.path}/objects`)).status, 403);
   // a viewer must not learn the link that would make them an editor
   assert.equal((await s.viewer('GET', s.path)).data.board.share_token, undefined);

@@ -1,6 +1,9 @@
 // REST access to the objects on a board (also used by the automated tests).
 // Everything goes through editBoard(), i.e. the same CRDT as the canvas.
+import { promisify } from 'util';
+import zlib from 'zlib';
 import { Router } from 'express';
+import * as Y from 'yjs';
 import { nanoid } from 'nanoid';
 import { createObject, DEFAULTS, deleteObject, getObjects, listObjects, OBJECT_TYPES, readObject, updateObject } from '@mirro/shared';
 import { requireUser } from '../auth.js';
@@ -9,6 +12,7 @@ import { editBoard, openBoard } from '../live-boards.js';
 import { HttpError, now, route } from './helpers.js';
 
 export const objectRoutes = Router();
+const gzip = promisify(zlib.gzip);
 
 function checkFields(fields) {
   if (fields.type !== undefined && !OBJECT_TYPES.includes(fields.type)) throw new HttpError(400, 'bad_type');
@@ -21,6 +25,13 @@ function checkFields(fields) {
 objectRoutes.get('/boards/:boardId/objects', requireUser, requireBoardRole('viewer'), route(async (req, res) => {
   const board = await openBoard(req.board.id);
   res.json({ objects: listObjects(board.doc) });
+}));
+
+// The whole board as one compressed CRDT update: the fast way to open it.
+objectRoutes.get('/boards/:boardId/state', requireUser, requireBoardRole('viewer'), route(async (req, res) => {
+  const { doc } = await openBoard(req.board.id);
+  res.set({ 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-store' });
+  res.send(await gzip(Y.encodeStateAsUpdate(doc)));
 }));
 
 objectRoutes.get('/boards/:boardId/objects/:id', requireUser, requireBoardRole('viewer'), route(async (req, res) => {

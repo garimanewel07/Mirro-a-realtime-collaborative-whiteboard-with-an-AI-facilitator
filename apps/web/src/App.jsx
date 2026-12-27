@@ -1,10 +1,9 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
-import { api, clearSession, getToken, getUser, saveSession } from './api.js';
+import { api, clearSession, getToken, getUser, getUserOf, saveSession } from './api.js';
 import LoginPage from './pages/LoginPage.jsx';
 import Dashboard from './pages/Dashboard.jsx';
-
-const BoardPage = lazy(() => import('./pages/BoardPage.jsx'));
+import BoardPage from './pages/BoardPage.jsx';
 
 // useSession() -> { user, signIn(session), signOut() }
 const Session = createContext(null);
@@ -22,9 +21,10 @@ async function signInFromUrl() {
   if (!token) return;
   url.searchParams.delete('token'); // do not leave it in the address bar
   history.replaceState(null, '', url);
-  if (!(await api('/health')).eval) return;
-  const response = await fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } });
-  if (response.ok) saveSession({ token, user: (await response.json()).user }, sessionStorage);
+  const [health, user] = await Promise.all([api('/health'), getUserOf(token)]);
+  if (!health.eval || !user) return;
+  saveSession({ token, user }, sessionStorage);
+  return user;
 }
 
 export default function App() {
@@ -34,8 +34,9 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        await signInFromUrl();
-        if (getToken()) setUser((await api('/auth/me')).user);
+        const userFromUrl = await signInFromUrl();
+        if (userFromUrl) setUser(userFromUrl);
+        else if (getToken()) setUser((await api('/auth/me')).user);
       } catch (err) {
         if (err.offline) setUser(getUser()); // offline: trust the saved session, the server checks later
         else clearSession();
@@ -52,14 +53,12 @@ export default function App() {
   };
   return (
     <Session.Provider value={session}>
-      <Suspense fallback={<Loading />}>
-        <Routes>
-          <Route path="/" element={user ? <AfterLogin /> : <LoginPage />} />
-          <Route path="/app" element={<Private><Dashboard /></Private>} />
-          <Route path="/board/:boardId" element={<Private><BoardPage /></Private>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
+      <Routes>
+        <Route path="/" element={user ? <AfterLogin /> : <LoginPage />} />
+        <Route path="/app" element={<Private><Dashboard /></Private>} />
+        <Route path="/board/:boardId" element={<Private><BoardPage /></Private>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </Session.Provider>
   );
 }

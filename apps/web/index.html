@@ -12,6 +12,22 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Opening a board: ask for its data now, while the app's code is still
+      // downloading. api.js picks these answers up instead of asking again.
+      (function () {
+        var board = location.pathname.match(/^\/board\/([\w-]+)$/);
+        var params = new URLSearchParams(location.search);
+        var token = params.get('token');
+        try { token = token || sessionStorage.getItem('mirro_token') || localStorage.getItem('mirro_token'); } catch (e) {}
+        if (!board || !token || params.has('share')) return;
+        var early = window.earlyAnswers = { token: token };
+        ['/health', '/auth/me', '/boards/' + board[1], '/boards/' + board[1] + '/state'].forEach(function (path) {
+          early[path] = fetch('/api' + path, { headers: { Authorization: 'Bearer ' + token } });
+          early[path].catch(function () {}); // api.js reports the problem
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

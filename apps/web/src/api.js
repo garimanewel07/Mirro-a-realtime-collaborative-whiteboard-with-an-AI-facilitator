@@ -39,11 +39,39 @@ const MESSAGES = {
   cannot_change_creator: 'The person who created this always stays owner.',
 };
 
+// Sends a GET request, or uses the answer index.html already asked for (once).
+function get(path, token) {
+  const early = window.earlyAnswers;
+  if (early?.token === token && early[path]) {
+    const answer = early[path];
+    delete early[path];
+    return answer;
+  }
+  return fetch(`/api${path}`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+// Who does this token belong to? null when it is not valid.
+export async function getUserOf(token) {
+  const response = await get('/auth/me', token);
+  return response.ok ? (await response.json()).user : null;
+}
+
+// The whole board as one compressed CRDT update, or null when that fails
+// (the WebSocket delivers the board too, just a little later).
+export async function getBoardState(boardId) {
+  try {
+    const response = await get(`/boards/${boardId}/state`, getToken());
+    return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
 // api('/boards/123') or api('/boards/123', 'POST', { ... })
 export async function api(path, method = 'GET', body) {
   let response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = method === 'GET' ? await get(path, getToken()) : await fetch(`/api${path}`, {
       method,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
       body: body ? JSON.stringify(body) : undefined,
