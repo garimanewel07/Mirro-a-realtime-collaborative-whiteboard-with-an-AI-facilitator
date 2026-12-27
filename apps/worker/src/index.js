@@ -7,7 +7,7 @@ import dotenv from 'dotenv';
 import pg from 'pg';
 
 dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../.env') });
-const { llmIsConfigured } = await import('./llm.js');
+const { engineName } = await import('./llm.js');
 const { cluster } = await import('./tasks/cluster.js');
 const { textToDiagram } = await import('./tasks/diagram.js');
 const { summary } = await import('./tasks/summary.js');
@@ -53,7 +53,7 @@ async function run(job) {
   }
 }
 
-console.log(`Mirro AI worker started, using ${llmIsConfigured() ? 'Claude' : 'the built-in rules (no ANTHROPIC_API_KEY)'}`);
+console.log(`Mirro AI worker started, using ${engineName() === 'built-in' ? 'the built-in rules (no API key)' : engineName()}`);
 while (true) {
   try {
     const job = await takeJob();

@@ -2,14 +2,44 @@
 
 A realtime whiteboard for teams with an AI facilitator. Many people edit one infinite canvas at once, offline edits merge when you reconnect, and the facilitator groups sticky notes, draws diagrams from text, summarises the board and reviews system designs.
 
-**Stack:** React (Vite), Node.js (Express, ws), Yjs (CRDT), PostgreSQL, Redis, Claude API. Plain JavaScript.
+**Stack:** React (Vite), Node.js (Express, ws), Yjs (CRDT), PostgreSQL, Redis, Claude or Gemini API. Plain JavaScript.
+
+## Try it live
+
+https://mirro-f21j.onrender.com (free hosting: the first visit can take up to a minute)
+
+Test logins, all with the password `mirro-demo`:
+
+| Email | Role |
+|---|---|
+| `owner@demo.mirro.app` | owner |
+| `editor@demo.mirro.app` | editor |
+| `commenter@demo.mirro.app` | commenter |
+| `viewer@demo.mirro.app` | viewer |
+
+They share the board "Sprint retro (demo)". You can also create your own account.
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| M1 Workspaces, boards, 4 roles checked on the server, share links | Done |
+| M2 Canvas, shapes, connectors, frames, personal undo and redo | Done |
+| M3 Realtime sync, cursors and names, offline merge | Done, tried with 12 browsers on the live site |
+| M4 Snapshots, version history, 2,000 objects | Done. On the free live server, opening took 1.5 to 2.2 s |
+| M5 Comments, mentions, notifications | Done |
+| M6 Cluster, text to diagram, summary | Done. The model needs an API key; without one, built-in rules answer and the panel says so |
+| G1 PNG, SVG, PDF export and templates. G2 smooth panning | Done |
+| Bonus: voice notes | Done, uses the browser's speech recognition. Tested with simulated speech only |
+| Bonus: AI design critique as comments | Done, same engine as M6 |
+| Bonus: two servers with Redis | Done, runs with Docker Compose. The live site has one server |
 
 ## Run it
 
 You need Node 20+ and Docker.
 
 ```bash
-cp .env.example .env                       # add ANTHROPIC_API_KEY for real AI results
+cp .env.example .env                       # add GEMINI_API_KEY (free) or ANTHROPIC_API_KEY for real AI
 docker compose up -d postgres pgadmin redis
 npm install
 npm run build
@@ -23,6 +53,8 @@ To run the full setup (two servers behind nginx, joined by Redis, and a separate
 **pgAdmin:** http://localhost:5051, `admin@mirro.com` / `admin`. Add a server with host `postgres`, port `5432`, user, password and database `mirro`.
 
 ## Architecture
+
+More detail, the data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```
  Browser (React canvas)
@@ -118,11 +150,22 @@ The tests start their own servers and use a separate `mirro_test` database. They
 
 ## Deploy
 
-**Render:** push to GitHub, choose New > Blueprint, pick the repository. `render.yaml` creates the app and a database on free plans. No API key is needed; to use Claude instead of the built-in rules, add `ANTHROPIC_API_KEY` under the service's Environment settings. A free app sleeps after 15 quiet minutes and takes about a minute to wake.
+**Render:** push to GitHub, choose New > Blueprint, pick the repository. `render.yaml` creates the app and a database on free plans. No API key is needed; to use a real model instead of the built-in rules, add `GEMINI_API_KEY` (free plan) or `ANTHROPIC_API_KEY` under the service's Environment settings. A free app sleeps after 15 quiet minutes and takes about a minute to wake.
 
-**Anywhere with Docker:** build the `Dockerfile` and set `DATABASE_URL`, `JWT_SECRET` and `EVAL_MODE` (`ANTHROPIC_API_KEY` is optional). The container runs the server and the worker. For more than one server, also set `REDIS_URL`.
+**Anywhere with Docker:** build the `Dockerfile` and set `DATABASE_URL`, `JWT_SECRET` and `EVAL_MODE` (`GEMINI_API_KEY` or `ANTHROPIC_API_KEY` is optional). The container runs the server and the worker. For more than one server, also set `REDIS_URL`.
 
 The host must support WebSockets and long-running processes, so serverless platforms do not work.
+
+## AI usage log
+
+AI coding tools wrote most of the code in this repository.
+
+| Tool | Used for |
+|---|---|
+| opencode | First version of the project from the brief |
+| Claude Code | Reviewed that version and rewrote most of it: CRDT model, sync server, storage, permissions, AI worker, canvas and tests. Also fixed bugs, improved loading speed, checked the live site and wrote these documents |
+
+In the product, the facilitator can use Claude or Gemini (see Feature status).
 
 ## Known limits
 

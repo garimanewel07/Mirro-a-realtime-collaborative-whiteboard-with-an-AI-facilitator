@@ -48,6 +48,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-local-docker-secret}
       EVAL_MODE: ${EVAL_MODE:-1}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     depends_on: [postgres, redis]
 
   server2:

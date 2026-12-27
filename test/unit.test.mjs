@@ -125,6 +125,14 @@ test('AI model: its answer is used, and a refusal or error falls back to the bui
   assert.equal((await draw()).engine, 'built-in');
 
   delete process.env.ANTHROPIC_API_KEY;
+  process.env.GEMINI_BASE_URL = process.env.ANTHROPIC_BASE_URL;
+  process.env.GEMINI_API_KEY = 'test';
+  reply = { status: 200, body: { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(answer) }] } }] } };
+  assert.deepEqual([(await draw()).engine, (await draw()).message], ['gemini', 'Drew "From the model" with 1 shapes']);
+  reply = { status: 429, body: { error: { message: 'free limit reached' } } };
+  assert.equal((await draw()).engine, 'built-in');
+  delete process.env.GEMINI_API_KEY;
+
   server.closeAllConnections();
   server.close();
 });

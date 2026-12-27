@@ -21,7 +21,7 @@ export async function startStack({ ports, env = {} }) {
   const processes = [];
   const run = (file, extra) => {
     const child = spawn('node', [file], {
-      env: { ...process.env, DATABASE_URL, REDIS_URL, EVAL_MODE: '1', ANTHROPIC_API_KEY: '', ...env, ...extra },
+      env: { ...process.env, DATABASE_URL, REDIS_URL, EVAL_MODE: '1', ANTHROPIC_API_KEY: '', GEMINI_API_KEY: '', ...env, ...extra },
       stdio: ['ignore', 'ignore', 'inherit'],
     });
     processes.push(child);
