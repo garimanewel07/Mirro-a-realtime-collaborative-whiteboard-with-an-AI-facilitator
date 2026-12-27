@@ -1,0 +1,18 @@
+{
+  "name": "@mirro/worker",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "pg": "^8.13.1",
+    "@mirro/shared": "1.0.0",
+    "@anthropic-ai/sdk": "^1.25.0",
+    "yjs": "^13.6.21"
+  },
+  "private": true
+}

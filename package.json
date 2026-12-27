@@ -1,0 +1,26 @@
+{
+  "name": "mirro",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w apps/server",
+    "dev:web": "npm run dev -w apps/web",
+    "dev:worker": "npm run dev -w apps/worker",
+    "build": "npm run build -w apps/web",
+    "start": "node scripts/start.mjs",
+    "start:server": "npm run start -w apps/server",
+    "start:worker": "npm run start -w apps/worker",
+    "test": "node --test test/unit.test.mjs test/api.test.mjs test/browser.test.mjs && node --test test/performance.test.mjs",
+    "test:unit": "node --test test/unit.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
